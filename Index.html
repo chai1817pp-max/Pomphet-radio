@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบขอเพลงกิจกรรมเสียงตามสาย - โรงเรียนเทศบาลชุมชนป้อมเพชร</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Kanit', sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #f0f4f8;
+            color: #333;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+            border-bottom: 2px solid #eef2f6;
+            padding-bottom: 16px;
+        }
+
+        header h1 {
+            color: #1e3a8a;
+            font-size: 1.8rem;
+            margin-bottom: 6px;
+        }
+
+        header p {
+            color: #4b5563;
+            font-size: 1rem;
+        }
+
+        /* แท็บวัน */
+        .day-tabs {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 8px 16px;
+            border: none;
+            background: #e2e8f0;
+            color: #475569;
+            border-radius: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        /* ส่วนแสดงรายการ */
+        .time-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .song-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .song-item {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .song-number {
+            font-weight: 600;
+            width: 28px;
+            color: #64748b;
+        }
+
+        .song-input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border 0.2s;
+        }
+
+        .song-input:focus {
+            border-color: #2563eb;
+        }
+
+        .song-input:disabled {
+            background-color: #f1f5f9;
+            color: #0f172a;
+            font-weight: 600;
+            border-color: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        .save-btn {
+            padding: 10px 16px;
+            background: #16a34a;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .save-btn:hover {
+            background: #15803d;
+        }
+
+        .save-btn:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .status-badge {
+            font-size: 0.8rem;
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: #dcfce7;
+            color: #15803d;
+            font-weight: 600;
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: 0.85rem;
+            color: #94a3b8;
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🎵 กิจกรรมเสียงตามสาย</h1>
+        <p>โรงเรียนเทศบาลชุมชนป้อมเพชร</p>
+    </header>
+
+    <!-- เมนูเลือกวัน -->
+    <div class="day-tabs">
+        <button class="tab-btn active" onclick="switchDay('mon')">วันจันทร์</button>
+        <button class="tab-btn" onclick="switchDay('tue')">วันอังคาร</button>
+        <button class="tab-btn" onclick="switchDay('wed')">วันพุธ</button>
+        <button class="tab-btn" onclick="switchDay('thu')">วันพฤหัสบดี</button>
+        <button class="tab-btn" onclick="switchDay('fri')">วันศุกร์</button>
+    </div>
+
+    <!-- คอนเทนต์ตามวัน -->
+    <div id="day-content"></div>
+
+    <div class="footer-note">
+        * หมายเหตุ: ช่องขอเพลงที่ส่งแล้วจะไม่สามารถแก้ไขได้อีก ระบบจะรีเซ็ตข้อมูลทุกวันเสาร์
+    </div>
+</div>
+
+<script>
+    // โครงสร้างข้อมูลตั้งต้น
+    const days = ['mon', 'tue', 'wed', 'thu', 'fri'];
+    let currentDay = 'mon';
+
+    // ตรวจสอบและเคลียร์ข้อมูลอัตโนมัติหากเป็นวันเสาร์ (Day 6)
+    function checkAutoReset() {
+        const today = new Date().getDay(); // 0 = อาทิตย์, 6 = เสาร์
+        if (today === 6) {
+            localStorage.removeItem('pomphet_radio_songs');
+        }
+    }
+
+    // โหลดข้อมูลเพลงจาก LocalStorage
+    function getStoredData() {
+        checkAutoReset();
+        const data = localStorage.getItem('pomphet_radio_songs');
+        if (data) {
+            return JSON.parse(data);
+        } else {
+            // โครงสร้างข้อมูลว่างเริ่มต้น
+            return {
+                mon: { morning: Array(4).fill(""), noon: Array(7).fill("") },
+                tue: { morning: Array(4).fill("") },
+                wed: { morning: Array(4).fill("") },
+                thu: { morning: Array(4).fill("") },
+                fri: { morning: Array(4).fill("") }
+            };
+        }
+    }
+
+    // บันทึกเพลง
+    function saveSong(day, session, index) {
+        const inputElem = document.getElementById(`${day}-${session}-${index}`);
+        const songName = inputElem.value.trim();
+
+        if (!songName) {
+            alert('กรุณากรอกชื่อเพลงก่อนบันทึกครับ');
+            return;
+        }
+
+        if (confirm(`ยืนยันการขอเพลง: "${songName}"\n(เมื่อบันทึกแล้วจะไม่สามารถแก้ไขได้อีก)`)) {
+            const data = getStoredData();
+            data[day][session][index] = songName;
+            localStorage.setItem('pomphet_radio_songs', JSON.stringify(data));
+            renderContent();
+        }
+    }
+
+    // สลับวัน
+    function switchDay(day) {
+        currentDay = day;
+        document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+            btn.classList.toggle('active', days[idx] === day);
+        });
+        renderContent();
+    }
+
+    // สร้าง UI
+    function renderContent() {
+        const data = getStoredData();
+        const container = document.getElementById('day-content');
+        container.innerHTML = '';
+
+        // 1. ช่วงเช้า (7:30 - 7:50 น.) - มีทุกวัน 4 ช่อง
+        let morningHTML = `
+            <div class="time-section">
+                <div class="section-title">🌅 ช่วงเช้า (07:30 น. - 07:50 น.)</div>
+                <div class="song-list">
+        `;
+
+        data[currentDay].morning.forEach((song, i) => {
+            const isLocked = song !== "";
+            morningHTML += `
+                <div class="song-item">
+                    <span class="song-number">${i + 1}.</span>
+                    <input type="text" id="${currentDay}-morning-${i}" class="song-input" 
+                           placeholder="กรอกชื่อเพลง / ศิลปิน" value="${song}" ${isLocked ? 'disabled' : ''}>
+                    ${isLocked ? 
+                        `<span class="status-badge">ขอแล้ว</span>` : 
+                        `<button class="save-btn" onclick="saveSong('${currentDay}', 'morning', ${i})">บันทึก</button>`
+                    }
+                </div>
+            `;
+        });
+        morningHTML += `</div></div>`;
+        container.innerHTML += morningHTML;
+
+        // 2. ช่วงเที่ยง (12:00 - 12:30 น.) - มีเฉพาะวันจันทร์ 7 ช่อง
+        if (currentDay === 'mon') {
+            let noonHTML = `
+                <div class="time-section">
+                    <div class="section-title">☀️ ช่วงพักเที่ยง (12:00 น. - 12:30 น.)</div>
+                    <div class="song-list">
+            `;
+
+            data['mon'].noon.forEach((song, i) => {
+                const isLocked = song !== "";
+                noonHTML += `
+                    <div class="song-item">
+                        <span class="song-number">${i + 1}.</span>
+                        <input type="text" id="mon-noon-${i}" class="song-input" 
+                               placeholder="กรอกชื่อเพลง / ศิลปิน" value="${song}" ${isLocked ? 'disabled' : ''}>
+                        ${isLocked ? 
+                            `<span class="status-badge">ขอแล้ว</span>` : 
+                            `<button class="save-btn" onclick="saveSong('mon', 'noon', ${i})">บันทึก</button>`
+                        }
+                    </div>
+                `;
+            });
+            noonHTML += `</div></div>`;
+            container.innerHTML += noonHTML;
+        }
+    }
+
+    // เริ่มต้นทำงาน
+    renderContent();
+</script>
+
+</body>
+</html>
